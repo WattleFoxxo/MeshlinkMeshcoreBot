@@ -11,7 +11,8 @@ export class DiscordBot {
             intents: [
                 GatewayIntentBits.Guilds,
                 GatewayIntentBits.GuildMessages,
-                GatewayIntentBits.MessageContent
+                GatewayIntentBits.MessageContent,
+                GatewayIntentBits.GuildMembers
             ]
         });
 
@@ -47,10 +48,12 @@ export class DiscordBot {
     }
 
     async onMeshcoreMessage(event) {
-        const { channelName, userName, message } = event.detail;
+        let { channelName, userName, message } = event.detail;
 
         const guild = this.client.guilds.cache.first();
         if (!guild) return;
+
+        message = await this.replaceMentions(message, guild);
 
         const channel = guild.channels.cache.find(ch =>
             ch.type === ChannelType.GuildText &&
@@ -93,5 +96,35 @@ export class DiscordBot {
             content: message,
             username: userName
         });
+    }
+
+    async replaceMentions(message, guild) {
+        const regex = /@\[(.+?) via discord\]/g;
+        const matches = [...message.matchAll(regex)];
+
+        for (const match of matches) {
+            const name = match[1];
+
+            let member = guild.members.cache.find(
+                m => m.user.username === name
+            );
+
+            if (!member) {
+                const results = await guild.members.search({
+                    query: name,
+                    limit: 1
+                });
+                member = results.first();
+            }
+
+            if (member) {
+                message = message.replace(
+                    match[0],
+                    `<@${member.id}>`
+                );
+            }
+        }
+
+        return message;
     }
 }
