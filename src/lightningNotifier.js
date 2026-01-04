@@ -53,10 +53,10 @@ export class LightningNotifier {
                 this.sendWarning("1km", contact);
             } else if (contact.distanceKm < 5) {
                 console.log("(LightningNotifier)", `Strike detected within 5km of ${contact.name} Strike:`, contact.strike);
-                // this.sendWarning("5km", contact); // Too spamy
+                // this.sendWarning("5km", contact); // Too spammy
             } else if (contact.distanceKm < 20) {
                 console.log("(LightningNotifier)", `Strike detected within 20km of ${contact.name} Strike:`, contact.strike);
-                // this.sendWarning("20km", contact); // Too spamy
+                // this.sendWarning("20km", contact); // Too spammy
             }
         });
     }
