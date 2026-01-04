@@ -1,13 +1,10 @@
 import "dotenv/config";
 import { Constants, NodeJSSerialConnection } from "@liamcottle/meshcore.js";
 
-// Commands
-import { Echo } from "./commands/echo.js";
-import { Ping } from "./commands/ping.js";
+export class MeshcoreBot extends EventTarget {
+    constructor(serialPort, channelWhitelist) {     
+        super();
 
-export class MeshcoreBot {
-    constructor(eventBus, serialPort, channelWhitelist) {        
-        this.eventBus = eventBus;
         this.serialPort = serialPort;
         this.channelWhitelist = channelWhitelist;
 
@@ -18,10 +15,6 @@ export class MeshcoreBot {
         
         this.connection.on("connected", () => this.onConnected());
         this.connection.on(Constants.PushCodes.MsgWaiting, () => this.onMessage());
-        this.eventBus.addEventListener("discordMessage", (event) => this.onDiscordMessage(event));
-
-        new Echo(this);
-        new Ping(this);
     }
     
     async connect() {
@@ -45,7 +38,7 @@ export class MeshcoreBot {
                 const name = ((channel.name[0] == "#") ? channel.name.slice(1) : channel.name).toLowerCase();
 
                 this.channelsByIndex.set(index, name);
-                this.channelsByName.set(name, index); 
+                this.channelsByName.set(name, index);
             }
         });
 
@@ -53,8 +46,15 @@ export class MeshcoreBot {
 
         this.channelsByIndex.forEach((_, channel) => {
             const name = this.channelsByIndex.get(channel);
-            console.log("(Meshcore) -", name, this.channelWhitelist.includes(name) ? "(bot channel)" : ""); 
+            console.log(" -", name, this.channelWhitelist.includes(name) ? "(bot channel)" : ""); 
         });
+
+        console.log("(Meshcore)", "Contacts:");
+
+        this.contacts = await this.connection.getContacts();
+        for(const contact of this.contacts) {
+            console.log(" -", contact.advName, contact); 
+        }
     }
 
     async onMessage() {
@@ -92,7 +92,7 @@ export class MeshcoreBot {
 
         console.log("(Meshcore)", `[#${channel}] ${name}: ${content}`);
         
-        this.eventBus.dispatchEvent(new CustomEvent("meshcoreMessage", {
+        this.dispatchEvent(new CustomEvent("message", {
             detail: {
                 channelName: channel,
                 userName: name,
@@ -170,7 +170,7 @@ export class MeshcoreBot {
 
             const channel = this.channelsByIndex.get(referenceMessage.channelIdx);
 
-            this.eventBus.dispatchEvent(new CustomEvent("meshcoreMessage", {
+            this.dispatchEvent(new CustomEvent("message", {
                 detail: {
                     channelName: channel,
                     userName: this.selfInfo.name,

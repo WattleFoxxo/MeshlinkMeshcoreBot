@@ -1,8 +1,9 @@
 import { Client, GatewayIntentBits, ChannelType, WebhookClient } from "discord.js";
 
-export class DiscordBot {
-    constructor(eventBus, token, categoryID) {
-        this.eventBus = eventBus;
+export class DiscordBot extends EventTarget {
+    constructor(token, categoryID) {
+        super();
+        
         this.token = token;
         this.categoryID = categoryID;
 
@@ -18,8 +19,6 @@ export class DiscordBot {
 
         this.client.once("ready", () => console.log("(Discord)", "Discord bot logged in as", this.client.user.tag));
         this.client.on("messageCreate", (message) => this.onMessageCreate(message));
-        
-        this.eventBus.addEventListener("meshcoreMessage", (event) => this.onMeshcoreMessage(event));
     }
 
     async connect() {
@@ -38,7 +37,7 @@ export class DiscordBot {
 
         console.log("(Discord)", `[#${channel.name}] ${message.author.tag}: ${message.content}`);
 
-        this.eventBus.dispatchEvent(new CustomEvent("discordMessage", {
+        this.dispatchEvent(new CustomEvent("message", {
             detail: {
                 channelName: channel.name,
                 userName: message.author.tag,
